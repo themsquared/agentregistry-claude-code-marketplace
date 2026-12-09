@@ -1,0 +1,4 @@
+services:
+  agentregistry:
+    environment:
+      AGENT_REGISTRY_PLUGIN_MARKETPLACE_COMPAT_ENABLED: "true"
