@@ -59,7 +59,7 @@ and a `subfolder` at `demo-plugin/`:
 curl -s -X POST "http://localhost:12121/v0/apply" \
   -H "Content-Type: application/yaml" \
   --data-binary @- <<'EOF'
-apiVersion: v1alpha1
+apiVersion: ar.dev/v1alpha1
 kind: Plugin
 metadata:
   name: hello-from-agentregistry
@@ -75,6 +75,11 @@ spec:
         subfolder: demo-plugin
 EOF
 ```
+
+(The OpenAPI schema vendored into v0.5.0 lists the bare `v1alpha1` form; the live server wants the
+group-qualified `ar.dev/v1alpha1`. First attempt with the schema's own spelling failed with `decode:
+document 0: v1alpha1: unsupported apiVersion "v1alpha1" (want "ar.dev/v1alpha1")` — worth knowing if
+you're reading the OpenAPI doc instead of copying this.)
 
 AgentRegistry's Plugin controller clones the repo, scans `demo-plugin/.claude-plugin/plugin.json`,
 and resolves the ref to a concrete commit SHA (that's the "already resolved to a pinned git commit"
@@ -93,7 +98,7 @@ curl -s http://localhost:12121/plugin-marketplace/marketplace.json | python3 -m 
 ```
 
 Now the catalogue has one entry, sourced from the resolved Plugin, with a commit SHA pin rather
-than a branch name:
+than a branch name. This is the real, live output from this demo:
 
 ```json
 {
@@ -102,18 +107,24 @@ than a branch name:
   "owner": {"name": "agentregistry"},
   "plugins": [
     {
-      "name": "hello-from-agentregistry",
+      "name": "default.hello-from-agentregistry",
       "source": {
-        "source": "url",
+        "source": "git-subdir",
         "url": "https://github.com/themsquared/agentregistry-claude-code-marketplace",
-        "sha": "<resolved commit sha>"
+        "path": "demo-plugin",
+        "sha": "a76a570a162b306ad775ab1e7a34a16090fe858b"
       },
-      "description": "Minimal demo plugin served by AgentRegistry's Claude Code marketplace.json compatibility endpoint.",
+      "description": "Minimal demo plugin served by AgentRegistry's Claude Code marketplace.json compatibility endpoint (agentregistry v0.5.0).",
       "version": "0.1.0"
     }
   ]
 }
 ```
+
+Two things worth flagging that the docs don't spell out: the plugin `name` comes back
+namespace-prefixed (`default.hello-from-agentregistry`, not the bare resource name), and a
+subfolder source serializes as `"source": "git-subdir"` with a separate `path` field, not the plain
+`"url"` form the docs example shows for a repo-root plugin.
 
 ## 5. Point Claude Code at it
 
